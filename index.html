@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cielo · El clima, en vivo</title>
+    <meta name="description" content="Cielo: el clima de cualquier ciudad con un fondo que cambia según el clima real y la hora." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="scene.css" />
+    <link rel="stylesheet" href="forecast.css" />
+  </head>
+  <body data-sky="clear" data-time="day">
+    <div class="sky" id="sky" aria-hidden="true"></div>
+
+    <!-- Escena animada: sol, luna, estrellas, nubes, lluvia, nieve, niebla -->
+    <div class="scene" id="scene" aria-hidden="true">
+      <div class="orb-wrap">
+        <div class="sun"></div>
+        <div class="moon"></div>
+      </div>
+
+      <canvas id="fx"></canvas>
+
+      <div class="clouds">
+        <span class="cloud c1"></span>
+        <span class="cloud c2"></span>
+        <span class="cloud c3"></span>
+        <span class="cloud c4"></span>
+        <span class="cloud c5"></span>
+        <span class="cloud c6"></span>
+      </div>
+
+      <div class="fog"><i></i><i></i><i></i></div>
+      <div class="flash"></div>
+    </div>
+
+    <div class="app">
+      <header class="top">
+        <a class="brand" href="./" aria-label="Cielo, ir al inicio">
+          <span class="brand__dot" aria-hidden="true"></span>
+          Cielo
+        </a>
+
+        <div class="tools">
+          <div class="seg" role="group" aria-label="Unidades de temperatura">
+            <button type="button" data-unit="c" aria-pressed="true">°C</button>
+            <button type="button" data-unit="f" aria-pressed="false">°F</button>
+          </div>
+
+          <button class="icon-btn" id="locate" type="button" aria-label="Usar mi ubicación" title="Usar mi ubicación">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5" />
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" />
+            </svg>
+          </button>
+
+          <form class="search" id="searchForm" role="search" autocomplete="off">
+            <svg class="search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <label class="sr-only" for="q">Buscar una ciudad</label>
+            <input
+              id="q"
+              type="text"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="results"
+              aria-autocomplete="list"
+              placeholder="Buscar una ciudad"
+              enterkeyhint="search"
+              spellcheck="false"
+            />
+            <ul class="search__list" id="results" role="listbox" aria-label="Ciudades encontradas" hidden></ul>
+          </form>
+        </div>
+      </header>
+
+      <main class="now is-loading" id="now">
+        <p class="now__meta"><span id="localTime">--:--</span> · <span id="localDay">&nbsp;</span></p>
+        <h1 class="now__city" id="city">Cargando…</h1>
+        <p class="now__place" id="place">&nbsp;</p>
+
+        <p class="now__temp"><span id="temp">--</span><span class="deg" aria-hidden="true">°</span></p>
+        <p class="now__cond" id="cond">&nbsp;</p>
+        <p class="now__range">Máx <span id="max">--</span>° · Mín <span id="min">--</span>°</p>
+
+        <ul class="chips">
+          <li><span>Sensación térmica</span><b id="feels">--</b></li>
+          <li><span>Humedad</span><b id="humidity">--</b></li>
+          <li><span>Viento</span><b id="wind">--</b></li>
+        </ul>
+
+        <a class="more" href="#forecast">Ver pronóstico <span aria-hidden="true">↓</span></a>
+
+        <div class="alert" id="alert" role="alert" hidden>
+          <p id="alertText"></p>
+          <button type="button" id="retry">Reintentar</button>
+        </div>
+      </main>
+
+      <section class="forecast" id="forecast" aria-label="Pronóstico">
+        <div class="panel">
+          <h2 class="panel__title">Próximas 24 horas</h2>
+          <ol class="hours" id="hours" tabindex="0" aria-label="Pronóstico por horas, desplazable"></ol>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel__title">Próximos 7 días</h2>
+          <ul class="days" id="days"></ul>
+        </div>
+
+        <div class="panel radar-panel">
+          <div class="radar__head">
+            <h2 class="panel__title">Radar de lluvia</h2>
+            <span class="radar__time" id="radarTime">--:--</span>
+          </div>
+
+          <div class="radar__controls">
+            <button type="button" class="radar__btn" id="radarPlay" aria-pressed="false" aria-label="Reproducir animación del radar">
+              ▶
+            </button>
+            <input
+              type="range"
+              class="radar__slider"
+              id="radarSlider"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Cuadro de tiempo del radar"
+            />
+            <button type="button" class="radar__center" id="radarCenter" aria-label="Centrar mapa en la ciudad actual">
+              Centrar
+            </button>
+          </div>
+
+          <div class="radar__map" id="radarMap" aria-label="Mapa de radar meteorológico"></div>
+
+          <div class="radar__foot">
+            <div class="radar__legend" aria-label="Intensidad de precipitación">
+              <span>Leve</span>
+              <i class="radar__scale" aria-hidden="true"></i>
+              <span>Fuerte</span>
+            </div>
+
+            <p class="radar__credit">
+              Radar por <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+      </footer>
+    </div>
+
+    <p class="sr-only" id="announce" role="status"></p>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="scene.js"></script>
+    <script src="radar.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

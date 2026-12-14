@@ -1,0 +1,246 @@
+/* ===== Escena animada ===== */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Sombra suave a la izquierda: el texto siempre se lee */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(5, 12, 25, 0.26), rgba(5, 12, 25, 0) 62%);
+}
+
+/* Qué se ve en cada clima (se animan solos al cambiar de ciudad) */
+body[data-sky='clear'] { --orb-opacity: 1; --cloud-opacity: 0.34; --fog: 0; }
+body[data-sky='clouds'] { --orb-opacity: 0.62; --cloud-opacity: 0.78; --fog: 0; }
+body[data-sky='fog'] { --orb-opacity: 0.3; --cloud-opacity: 0.28; --fog: 0.6; }
+body[data-sky='rain'] { --orb-opacity: 0; --cloud-opacity: 0.92; --fog: 0; }
+body[data-sky='snow'] { --orb-opacity: 0; --cloud-opacity: 0.8; --fog: 0; }
+body[data-sky='storm'] { --orb-opacity: 0; --cloud-opacity: 0.96; --fog: 0; }
+
+/* Color de las nubes según clima y hora */
+body[data-sky='clear'][data-time='day'] { --cloud: #ffffff; }
+body[data-sky='clear'][data-time='night'] { --cloud: #8da2d8; --cloud-opacity: 0.14; }
+body[data-sky='clouds'][data-time='day'] { --cloud: #f4f7fb; }
+body[data-sky='clouds'][data-time='night'] { --cloud: #4d6089; --cloud-opacity: 0.6; }
+body[data-sky='fog'][data-time='day'] { --cloud: #dfe6ee; }
+body[data-sky='fog'][data-time='night'] { --cloud: #55627a; --fog: 0.32; }
+body[data-sky='rain'][data-time='day'] { --cloud: #5a6e84; }
+body[data-sky='rain'][data-time='night'] { --cloud: #243245; }
+body[data-sky='snow'][data-time='day'] { --cloud: #eaf1fa; }
+body[data-sky='snow'][data-time='night'] { --cloud: #6c80a8; --cloud-opacity: 0.7; }
+body[data-sky='storm'][data-time='day'] { --cloud: #2d344c; }
+body[data-sky='storm'][data-time='night'] { --cloud: #0d1124; }
+
+/* ===== Sol y luna ===== */
+.orb-wrap {
+  --orb: clamp(150px, 20vw, 260px);
+  position: absolute;
+  top: clamp(70px, 13vh, 150px);
+  right: clamp(24px, 9vw, 140px);
+  width: var(--orb);
+  height: var(--orb);
+  opacity: var(--orb-opacity, 1);
+  transform: translate3d(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -12px), 0);
+  transition: opacity 1.4s ease, transform 0.8s var(--ease);
+}
+
+.sun,
+.moon {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transition: transform 1.8s var(--ease), opacity 1.2s ease;
+}
+
+/* Sol: halo + rayos que giran + disco */
+.sun {
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.5) 0, rgba(255, 190, 90, 0.22) 36%, rgba(255, 170, 60, 0) 66%);
+}
+
+.sun::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 236, 170, 0.26) 0 3deg, transparent 3deg 12deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 24%, #000 36%, transparent 66%);
+  mask-image: radial-gradient(circle, transparent 24%, #000 36%, transparent 66%);
+  animation: spin 140s linear infinite;
+}
+
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #fffdf2, #ffe590 55%, #ffc65c);
+  box-shadow: 0 0 70px 14px rgba(255, 208, 110, 0.65);
+  animation: sun-pulse 7s ease-in-out infinite;
+}
+
+/* Luna: halo + disco con cráteres */
+.moon {
+  background: radial-gradient(circle, rgba(190, 205, 255, 0.28) 0, rgba(190, 205, 255, 0) 62%);
+  opacity: 0;
+  transform: translateY(75%) scale(0.82);
+}
+
+.moon::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 62% 30%, rgba(150, 165, 200, 0.45) 0 6%, transparent 7%),
+    radial-gradient(circle at 40% 58%, rgba(150, 165, 200, 0.4) 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 66%, rgba(150, 165, 200, 0.35) 0 5%, transparent 6%),
+    radial-gradient(circle at 28% 28%, rgba(150, 165, 200, 0.3) 0 4%, transparent 5%),
+    radial-gradient(circle at 35% 32%, #ffffff, #e9eefc 45%, #b9c6e6 100%);
+  box-shadow: 0 0 70px 12px rgba(190, 205, 255, 0.38), 0 0 160px 50px rgba(150, 170, 255, 0.16);
+}
+
+/* De noche: el sol baja y la luna sube */
+body[data-time='night'] .sun {
+  opacity: 0;
+  transform: translateY(75%) scale(0.82);
+}
+
+body[data-time='night'] .moon {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sun-pulse {
+  50% { transform: scale(1.05); }
+}
+
+/* ===== Canvas: estrellas, lluvia y nieve ===== */
+#fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ===== Nubes ===== */
+.clouds {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--px, 0) * 28px), calc(var(--py, 0) * 12px), 0);
+  transition: transform 0.9s var(--ease);
+}
+
+.cloud {
+  --show: 1;
+  position: absolute;
+  top: var(--top);
+  left: 0;
+  width: var(--w);
+  height: calc(var(--w) * 0.26);
+  border-radius: 999px;
+  background-color: var(--cloud, #fff);
+  opacity: calc(var(--cloud-opacity, 0.4) * var(--show));
+  filter: blur(var(--blur, 6px));
+  transition: background-color 1.4s ease, opacity 1.4s ease;
+  animation: drift var(--dur) linear var(--delay) infinite;
+  will-change: transform;
+}
+
+.cloud::before,
+.cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background-color: inherit;
+}
+
+.cloud::before { width: 42%; height: 150%; left: 16%; top: -68%; }
+.cloud::after { width: 32%; height: 120%; left: 52%; top: -42%; }
+
+.c1 { --w: 360px; --top: 9vh; --dur: 110s; --delay: -30s; }
+.c2 { --w: 260px; --top: 22vh; --dur: 150s; --delay: -95s; }
+.c3 { --w: 420px; --top: 5vh; --dur: 130s; --delay: -60s; --blur: 8px; }
+.c4 { --w: 300px; --top: 30vh; --dur: 170s; --delay: -120s; }
+.c5 { --w: 340px; --top: 15vh; --dur: 95s; --delay: -12s; }
+.c6 { --w: 240px; --top: 38vh; --dur: 140s; --delay: -75s; }
+
+/* Cuántas nubes se ven según el clima */
+body[data-sky='clear'] .cloud:nth-child(n + 3),
+body[data-sky='fog'] .cloud:nth-child(n + 3) { --show: 0; }
+body[data-sky='snow'] .cloud:nth-child(n + 6) { --show: 0; }
+
+@keyframes drift {
+  from { transform: translate3d(-40vw, 0, 0); }
+  to { transform: translate3d(115vw, 0, 0); }
+}
+
+/* ===== Niebla ===== */
+.fog {
+  position: absolute;
+  inset: 0;
+  opacity: var(--fog, 0);
+  transition: opacity 1.4s ease;
+}
+
+.fog i {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 68%);
+  filter: blur(22px);
+  animation: fog-drift 40s ease-in-out infinite alternate;
+}
+
+.fog i:nth-child(1) { top: 22%; }
+.fog i:nth-child(2) { top: 46%; animation-duration: 55s; animation-direction: alternate-reverse; }
+.fog i:nth-child(3) { top: 68%; animation-duration: 48s; animation-delay: -18s; }
+
+@keyframes fog-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+/* ===== Relámpago ===== */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 70% 18%, rgba(230, 238, 255, 0.85), rgba(180, 200, 255, 0.3) 55%, transparent 80%);
+  opacity: 0;
+}
+
+.flash.on {
+  animation: flash 0.7s ease-out;
+}
+
+@keyframes flash {
+  0% { opacity: 0; }
+  8% { opacity: 0.6; }
+  18% { opacity: 0.08; }
+  28% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
+
+/* ===== Celular ===== */
+@media (max-width: 560px) {
+  .orb-wrap {
+    --orb: 150px;
+    top: 120px;
+    right: -10px;
+  }
+
+  .scene::after {
+    background: linear-gradient(180deg, rgba(5, 12, 25, 0.2), rgba(5, 12, 25, 0.1));
+  }
+}
