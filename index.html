@@ -4,39 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Cielo · El clima, en vivo</title>
-    <meta name="description" content="Cielo: el clima de cualquier ciudad con un fondo que cambia según el clima real y la hora." />
+    <meta name="description" content="Cielo: temperatura, pronóstico por horas y por días, y radar de lluvia de cualquier ciudad." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Instrument+Serif&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="scene.css" />
     <link rel="stylesheet" href="forecast.css" />
   </head>
   <body data-sky="clear" data-time="day">
     <div class="sky" id="sky" aria-hidden="true"></div>
-
-    <!-- Escena animada: sol, luna, estrellas, nubes, lluvia, nieve, niebla -->
-    <div class="scene" id="scene" aria-hidden="true">
-      <div class="orb-wrap">
-        <div class="sun"></div>
-        <div class="moon"></div>
-      </div>
-
-      <canvas id="fx"></canvas>
-
-      <div class="clouds">
-        <span class="cloud c1"></span>
-        <span class="cloud c2"></span>
-        <span class="cloud c3"></span>
-        <span class="cloud c4"></span>
-        <span class="cloud c5"></span>
-        <span class="cloud c6"></span>
-      </div>
-
-      <div class="fog"><i></i><i></i><i></i></div>
-      <div class="flash"></div>
-    </div>
 
     <div class="app">
       <header class="top">
@@ -82,21 +59,29 @@
       </header>
 
       <main class="now is-loading" id="now">
-        <p class="now__meta"><span id="localTime">--:--</span> · <span id="localDay">&nbsp;</span></p>
-        <h1 class="now__city" id="city">Cargando…</h1>
-        <p class="now__place" id="place">&nbsp;</p>
+        <div class="now__main">
+          <div class="now__identity">
+            <p class="now__meta"><span id="localTime">--:--</span> · <span id="localDay">&nbsp;</span></p>
+            <h1 class="now__city" id="city">Cargando…</h1>
+            <p class="now__place" id="place">&nbsp;</p>
+          </div>
 
-        <p class="now__temp"><span id="temp">--</span><span class="deg" aria-hidden="true">°</span></p>
-        <p class="now__cond" id="cond">&nbsp;</p>
-        <p class="now__range">Máx <span id="max">--</span>° · Mín <span id="min">--</span>°</p>
+          <div class="now__reading">
+            <p class="now__temp"><span id="temp">--</span><span class="deg" aria-hidden="true">°</span></p>
+            <p class="now__cond" id="cond">&nbsp;</p>
+            <p class="now__range">Máx <span id="max">--</span>° · Mín <span id="min">--</span>°</p>
+          </div>
+        </div>
 
-        <ul class="chips">
-          <li><span>Sensación térmica</span><b id="feels">--</b></li>
-          <li><span>Humedad</span><b id="humidity">--</b></li>
-          <li><span>Viento</span><b id="wind">--</b></li>
-        </ul>
+        <div class="now__foot">
+          <ul class="chips">
+            <li><span>Sensación térmica</span><b id="feels">--</b></li>
+            <li><span>Humedad</span><b id="humidity">--</b></li>
+            <li><span>Viento</span><b id="wind">--</b></li>
+          </ul>
 
-        <a class="more" href="#forecast">Ver pronóstico <span aria-hidden="true">↓</span></a>
+          <a class="more" href="#forecast">Ver pronóstico <span aria-hidden="true">↓</span></a>
+        </div>
 
         <div class="alert" id="alert" role="alert" hidden>
           <p id="alertText"></p>
@@ -163,7 +148,6 @@
     <p class="sr-only" id="announce" role="status"></p>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="scene.js"></script>
     <script src="radar.js"></script>
     <script src="app.js"></script>
   </body>
